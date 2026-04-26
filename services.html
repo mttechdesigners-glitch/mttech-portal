@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MTTech Services</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <img src="./images/Copilot_20260424_033058.png" alt="MTTech Logo">
+    </div>
+    <nav>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="about.html">About Us</a></li>
+        <li><a href="services.html">Our Services</a></li>
+        <li><a href="products.html">Our Products</a></li>
+        <li><a href="contacts.html">Contact Us</a></li>
+      </ul>
+
+      <!-- ✅ Scrolling text inside neon rectangle -->
+      <div class="scrolling-text-wrapper">
+        <div class="neon-border">
+          <div class="scrolling-text">
+            <span>This is the best platform for cyber services that are cheap, fast, and reliable</span>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Services Grid -->
+  <section id="services-grid" class="services"></section>
+
+  <!-- Hidden order panel -->
+  <div id="order-panel" class="chat-panel" style="display:none;">
+    <div class="chat-header">Place Your Order</div>
+    <div class="chat-body">
+      <form id="order-form" action="/send-order" method="POST" enctype="multipart/form-data">
+        <input type="email" id="order-email" name="email" placeholder="Your Email" required oninput="validateOrderForm()">
+        <input type="text" id="order-whatsapp" name="whatsapp" placeholder="Your WhatsApp Number" required oninput="validateOrderForm()">
+
+        <!-- Typesetting extra options -->
+        <div id="typesetting-options" style="display:none;">
+          <p>Upload sample (optional):</p>
+          <input type="file" id="order-file" name="file" accept=".pdf,image/*" onchange="validateOrderForm()">
+          <p>Or capture with camera:</p>
+          <input type="file" id="order-camera" name="file" accept="image/*" capture="environment" onchange="validateOrderForm()">
+        </div>
+
+        <button id="send-btn" type="submit" disabled>Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Correct script path -->
+  <script src="services.js"></script>
+</body>
+</html>
