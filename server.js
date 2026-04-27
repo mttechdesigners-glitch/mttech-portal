@@ -1,110 +1,44 @@
-const fs = require('fs');
-const https = require('https');
+// server.js
 const express = require('express');
 const bodyParser = require('body-parser');
-const mysql = require('mysql2');
-const path = require('path');
-const nodemailer = require('nodemailer');
-const multer = require('multer');
+const { Pool } = require('pg');
 
 const app = express();
-app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 
-// ✅ Serve static files (HTML, CSS, JS, images) from your project folder
-app.use(express.static(path.join(__dirname)));
-
-// ✅ Setup file upload (for typesetting samples, etc.)
-const upload = multer({ dest: 'uploads/' });
-
-// MySQL connection
-const db = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: 'Mbugua_2006#',   // <-- your actual MySQL root password
-  database: 'mttech'
+// Database connection using environment variables from Render
+const db = new Pool({
+  host: process.env.DB_HOST,      // Supabase host
+  user: process.env.DB_USER,      // usually "postgres"
+  password: process.env.DB_PASS,  // your Supabase password
+  database: process.env.DB_NAME,  // usually "postgres"
+  port: process.env.DB_PORT || 5432,
+  ssl: { rejectUnauthorized: false } // Supabase requires SSL
 });
 
-db.connect(err => {
-  if (err) throw err;
-  console.log('✅ MySQL Connected...');
-});
+// Test database connection
+db.connect()
+  .then(() => console.log('✅ Connected to Supabase Postgres'))
+  .catch(err => console.error('❌ Database connection failed:', err));
 
-// ✅ Gmail transporter
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: 'mttechdesigners@gmail.com',
-    pass: 'lvis uiac jrdh lysa' // <-- Your Gmail App Password
-  }
-});
-
-// Route for contact form
-app.post('/send-contact', (req, res) => {
-  const { name, email, message } = req.body;
-  const sql = 'INSERT INTO contacts (name, email, message) VALUES (?, ?, ?)';
-  db.query(sql, [name, email, message], (err, result) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).send('Error saving contact');
-    }
-    res.send('Contact saved successfully!');
-  });
-});
-
-// ✅ Route for service orders with file upload
-app.post('/send-order', upload.single('file'), (req, res) => {
-  const { email, whatsapp, service, subService } = req.body;
-  const file = req.file;
-
-  // ✅ Basic email legitimacy check
-  if (!email || !email.includes("@") || email.endsWith("@example.com")) {
-    return res.send("invalid email");
-  }
-
-  const sql = 'INSERT INTO orders (email, whatsapp, service, subService, filePath) VALUES (?, ?, ?, ?, ?)';
-  db.query(sql, [email, whatsapp, service, subService, file ? file.path : null], (err, result) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).send('Error saving order');
-    }
-
-    // ✅ Email notification
-    const mailOptions = {
-      from: 'mttechdesigners@gmail.com',
-      to: 'mttechdesigners@gmail.com',
-      subject: 'New Order Notification',
-      text: `New Order Received:
-Service: ${service}
-Sub-service: ${subService}
-Email: ${email}
-WhatsApp: ${whatsapp}`,
-      attachments: file ? [{ filename: file.originalname, path: file.path }] : []
-    };
-
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        console.error("❌ Email error:", error);
-      } else {
-        console.log("✅ Email sent:", info.response);
-      }
-    });
-
-    res.send('Order saved and email sent successfully!');
-  });
-});
-
-// ✅ Default route to load index.html automatically
+// Root route
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+  res.send('MTTech Portal is running with Supabase!');
 });
 
-// ✅ HTTPS server setup
-const options = {
-  key: fs.readFileSync('key.pem'),
-  cert: fs.readFileSync('cert.pem')
-};
+// Example route to fetch services table data
+app.get('/services', async (req, res) => {
+  try {
+    const result = await db.query('SELECT * FROM services'); 
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error fetching services:', err);
+    res.status(500).send('Database error');
+  }
+});
 
-https.createServer(options, app).listen(3000, () => {
-  console.log('🚀 Secure server running at https://localhost:3000');
+// Render requires process.env.PORT
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });
